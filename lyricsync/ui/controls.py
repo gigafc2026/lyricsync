@@ -3,7 +3,19 @@
 from __future__ import annotations
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QPushButton, QSlider, QWidget
+from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QPushButton,
+    QSlider,
+    QTextEdit,
+    QWidget,
+)
 
 from ..formats import ms_to_clock
 
@@ -38,21 +50,35 @@ class PlayerControls(QWidget):
         self.time_label = QLabel("00:00.000 / 00:00.000")
         self.time_label.setObjectName("Clock")
 
+        self.rate_label = QLabel("Kecepatan")
+        self.rate_label.setObjectName("Hint")
+        self.rate_label.setToolTip("Kecepatan pemutaran (0.5×–1.5×)")
+
         self.rate_combo = QComboBox()
         for rate in _RATES:
             self.rate_combo.addItem(f"{rate:g}x", rate)
         self.rate_combo.setCurrentIndex(_RATES.index(1.0))
-        self.rate_combo.setFixedWidth(76)
-        self.rate_combo.setToolTip("Kecepatan pemutaran")
+        self.rate_combo.setFixedWidth(84)
+        self.rate_combo.setToolTip(
+            "Kecepatan pemutaran — perlambat untuk menandai lirik dengan lebih teliti ([ / ])"
+        )
 
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(12)
+        layout.setSpacing(10)
         layout.addWidget(self.stop_button)
         layout.addWidget(self.play_button)
         layout.addWidget(self.seek_slider, 1)
         layout.addWidget(self.time_label)
+        layout.addSpacing(4)
+        layout.addWidget(self.rate_label)
         layout.addWidget(self.rate_combo)
+
+        self._shortcuts = []
+        for sequence, step in (("[", -1), ("]", 1)):
+            shortcut = QShortcut(QKeySequence(sequence), self)
+            shortcut.activated.connect(lambda s=step: self.step_rate(s))
+            self._shortcuts.append(shortcut)
 
         self.play_button.clicked.connect(self.playPauseRequested)
         self.stop_button.clicked.connect(self.stopRequested)
@@ -102,3 +128,14 @@ class PlayerControls(QWidget):
         rate = self.rate_combo.itemData(index)
         if rate:
             self.rateChanged.emit(float(rate))
+
+    def step_rate(self, direction: int) -> None:
+        """Move the speed selector one step slower (``-1``) or faster (``+1``)."""
+
+        focus = QApplication.focusWidget()
+        if isinstance(focus, (QLineEdit, QPlainTextEdit, QTextEdit)):
+            return
+        index = self.rate_combo.currentIndex() + int(direction)
+        index = max(0, min(self.rate_combo.count() - 1, index))
+        if index != self.rate_combo.currentIndex():
+            self.rate_combo.setCurrentIndex(index)

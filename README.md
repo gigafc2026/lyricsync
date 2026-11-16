@@ -8,7 +8,7 @@ lirik lagu dengan timestamp yang presisi. Tampilan flat minimalis dengan mode ge
 ## Fitur
 
 - **Audio lokal** — `.mp3`, `.wav`, `.flac`, `.ogg`, `.m4a` (serta `.aac`, `.opus`, `.wma`) via drag-and-drop atau file browser.
-- **Pemutar internal** — play/pause/stop, seek bar, kecepatan 0.5×–1.5×, dan **waveform interaktif** (klik/geser untuk pindah posisi).
+- **Pemutar internal** — play/pause/stop, seek bar, **selector Kecepatan 0.5×–1.5×** (label "Kecepatan" di baris transport, perlambat saat menandai lirik), dan **waveform interaktif** (klik/geser untuk pindah posisi).
 - **Editor lirik** — tempel teks mentah atau impor `.txt`/`.lrc`/`.srt`; perubahan teks tidak menghapus timestamp yang sudah cocok.
 - **Dual-mode sinkronisasi**
   - **Auto-Align AI (offline)** dengan `faster-whisper`: deteksi vokal + *forced alignment* ke baris lirik, lengkap dengan timestamp per kata. Tanpa lirik, hasil transkripsi dipakai sebagai baris.
@@ -95,6 +95,7 @@ Catatan:
 | `↓` | Akhiri baris saat ini dan lanjut ke baris berikutnya |
 | `Ctrl+Z` | Batalkan penandaan terakhir |
 | `Ctrl+Space` | Putar / jeda |
+| `[` / `]` | Perlambat / percepat pemutaran (0.5×–1.5×) |
 | `←` / `→` | Geser audio ±1 detik |
 | `Ctrl+O` | Buka audio |
 | `Ctrl+I` | Impor lirik |

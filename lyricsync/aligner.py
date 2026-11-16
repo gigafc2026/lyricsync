@@ -11,12 +11,42 @@ from __future__ import annotations
 import re
 from difflib import SequenceMatcher
 
+import numpy as np
 from PyQt6.QtCore import QThread, pyqtSignal
 
 from .formats import split_raw_lines
 from .models import LyricLine, LyricWord
 
 _TOKEN_RE = re.compile(r"[^\W_]+(?:'[^\W_]+)*", re.UNICODE)
+_WHISPER_RATE = 16000
+
+
+def _resample(samples: np.ndarray, source_rate: int, target_rate: int) -> np.ndarray:
+    """Linear resampling, used when soundfile is the only decoder available."""
+
+    if source_rate == target_rate or samples.size == 0:
+        return samples.astype(np.float32, copy=False)
+    target_size = max(1, int(round(samples.size / float(source_rate) * target_rate)))
+    positions = np.linspace(0.0, samples.size - 1, target_size, dtype=np.float64)
+    return np.interp(positions, np.arange(samples.size, dtype=np.float64), samples).astype(np.float32)
+
+
+def _decode_pcm(path: str) -> np.ndarray:
+    """Decode ``path`` to the mono 16 kHz float32 buffer Whisper expects.
+
+    faster-whisper would otherwise decode through PyAV, whose API changes
+    between releases (PyAV 19 dropped ``metadata_errors``). Decoding here keeps
+    auto-align working with any installed PyAV version.
+    """
+
+    from .audio_loader import _decode_ffmpeg, _decode_soundfile
+
+    try:
+        samples, rate = _decode_ffmpeg(path, _WHISPER_RATE)
+    except Exception:
+        samples, rate = _decode_soundfile(path)
+        samples = _resample(samples, rate, _WHISPER_RATE)
+    return np.ascontiguousarray(samples, dtype=np.float32)
 
 
 def _norm_tokens(text: str) -> list[str]:
@@ -255,8 +285,14 @@ class AlignWorker(QThread):
             return
 
         language = None if self._language in ("", "auto", None) else self._language
+        audio_input = self._audio_path
+        try:
+            audio_input = _decode_pcm(self._audio_path)
+        except Exception:
+            # Fall back to faster-whisper's own decoder for unusual containers.
+            pass
         segment_iter, info = model.transcribe(
-            self._audio_path,
+            audio_input,
             language=language,
             word_timestamps=True,
             vad_filter=True,

@@ -288,56 +288,74 @@ class AlignWorker(QThread):
         audio_input = self._audio_path
         try:
             audio_input = _decode_pcm(self._audio_path)
-        except Exception:
+        except Exception as exc:
             # Fall back to faster-whisper's own decoder for unusual containers.
-            pass
-        segment_iter, info = model.transcribe(
-            audio_input,
-            language=language,
-            word_timestamps=True,
-            vad_filter=True,
-            beam_size=5,
-            condition_on_previous_text=False,
-        )
-        total = float(getattr(info, "duration", 0) or 0)
-        detected = getattr(info, "language", None)
-        if detected:
-            self.progress.emit(f"Bahasa terdeteksi: {detected}. Menganalisis vokal...")
+            self.progress.emit(
+                f"Audio tidak dapat didekode sendiri ({exc}); memakai dekoder bawaan Whisper..."
+            )
 
         asr_words: list[tuple[str, int, int]] = []
         segments: list[tuple[str, int, int, list[tuple[str, int, int]]]] = []
-        for segment in segment_iter:
-            if self._cancelled:
-                self.failed.emit("Auto-align dibatalkan.")
-                return
-            segment_words: list[tuple[str, int, int]] = []
-            for word in segment.words or []:
-                text = (word.word or "").strip()
-                if not text:
-                    continue
-                item = (
-                    text,
-                    int(round(word.start * 1000)),
-                    int(round(word.end * 1000)),
-                )
-                asr_words.append(item)
-                segment_words.append(item)
-            segments.append(
-                (
-                    (segment.text or "").strip(),
-                    int(round(segment.start * 1000)),
-                    int(round(segment.end * 1000)),
-                    segment_words,
-                )
+        total = 0.0
+        for vad_filter in (True, False):
+            segment_iter, info = model.transcribe(
+                audio_input,
+                language=language,
+                word_timestamps=True,
+                vad_filter=vad_filter,
+                beam_size=5,
+                condition_on_previous_text=False,
             )
-            if total:
-                percent = min(100, int(segment.end / total * 100))
-                self.progress.emit(f"Mendeteksi vokal... {int(segment.end)}s ({percent}%)")
-            else:
-                self.progress.emit(f"Mendeteksi vokal... {int(segment.end)}s")
+            total = float(getattr(info, "duration", 0) or 0)
+            detected = getattr(info, "language", None)
+            if detected and not segments:
+                self.progress.emit(f"Bahasa terdeteksi: {detected}. Menganalisis vokal...")
+
+            asr_words = []
+            segments = []
+            for segment in segment_iter:
+                if self._cancelled:
+                    self.failed.emit("Auto-align dibatalkan.")
+                    return
+                segment_words: list[tuple[str, int, int]] = []
+                for word in segment.words or []:
+                    text = (word.word or "").strip()
+                    if not text:
+                        continue
+                    item = (
+                        text,
+                        int(round(word.start * 1000)),
+                        int(round(word.end * 1000)),
+                    )
+                    asr_words.append(item)
+                    segment_words.append(item)
+                segments.append(
+                    (
+                        (segment.text or "").strip(),
+                        int(round(segment.start * 1000)),
+                        int(round(segment.end * 1000)),
+                        segment_words,
+                    )
+                )
+                if total:
+                    percent = min(100, int(segment.end / total * 100))
+                    self.progress.emit(f"Mendeteksi vokal... {int(segment.end)}s ({percent}%)")
+                else:
+                    self.progress.emit(f"Mendeteksi vokal... {int(segment.end)}s")
+
+            if asr_words or segments:
+                break
+            if vad_filter:
+                self.progress.emit(
+                    "Filter VAD tidak menemukan vokal; mencoba lagi tanpa filter VAD..."
+                )
 
         if not asr_words and not segments:
-            self.failed.emit("Tidak ada suara yang terdeteksi pada file audio ini.")
+            duration = f" (durasi audio {total:.1f} detik)" if total else ""
+            self.failed.emit(
+                f"Tidak ada suara yang terdeteksi pada file audio ini{duration}.\n\n"
+                "Periksa apakah file benar-benar berisi vokal dan tidak senyap."
+            )
             return
 
         raw_lines = split_raw_lines(self._lyrics_text)

@@ -50,7 +50,9 @@ lyricsync/
 
 ## Menjalankan
 
-Prasyarat: **Python 3.10+** (disarankan 3.11/3.12) di Windows 10/11.
+Prasyarat: **Python 3.10–3.13, 64-bit** (disarankan 3.12) di Windows 10/11. Aplikasi inti
+berjalan di 3.10+, tetapi auto-align membutuhkan `onnxruntime` yang belum tersedia untuk
+Python 3.14+ atau interpreter 32-bit.
 
 ```bat
 python -m venv .venv
@@ -64,6 +66,20 @@ Auto-align offline (opsional, model Whisper diunduh sekali saat pertama dipakai)
 ```bat
 pip install -r requirements-whisper.txt
 ```
+
+Jika instalasi berhenti dengan `No matching distribution found for onnxruntime` atau
+`these package versions have conflicting dependencies`, berarti interpreter yang aktif
+belum didukung `onnxruntime` (dependensi wajib `faster-whisper`). Periksa versi dan
+arsitekturnya:
+
+```bat
+python -c "import sys, platform; print(sys.version); print(platform.architecture())"
+```
+
+Perbaikannya: pasang **Python 3.12 64-bit** dari python.org, buat venv baru, lalu ulangi
+`pip install -r requirements.txt` dan `pip install -r requirements-whisper.txt`.
+Tanpa Whisper aplikasi tetap berjalan penuh kecuali tombol Auto-Align; sinkronisasi manual
+dengan `Spasi`/`↓` tidak terpengaruh.
 
 Catatan:
 

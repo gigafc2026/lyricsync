@@ -3,7 +3,7 @@
 Aplikasi desktop Windows (Python + PyQt6) untuk membuat, menyelaraskan, dan mengekspor
 lirik lagu dengan timestamp yang presisi. Tampilan flat minimalis dengan mode gelap dan terang.
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB) ![PyQt6](https://img.shields.io/badge/UI-PyQt6-41CD52)
+![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB) ![PyQt6](https://img.shields.io/badge/UI-PyQt6-41CD52)
 
 ## Fitur
 
@@ -50,9 +50,9 @@ lyricsync/
 
 ## Menjalankan
 
-Prasyarat: **Python 3.10–3.13, 64-bit** (disarankan 3.12) di Windows 10/11. Aplikasi inti
+Prasyarat: **Python 3.11–3.14, 64-bit** (disarankan 3.13) di Windows 10/11. Aplikasi inti
 berjalan di 3.10+, tetapi auto-align membutuhkan `onnxruntime` yang belum tersedia untuk
-Python 3.14+ atau interpreter 32-bit.
+**Python 3.15** maupun interpreter 32-bit.
 
 ```bat
 python -m venv .venv
@@ -76,7 +76,7 @@ arsitekturnya:
 python -c "import sys, platform; print(sys.version); print(platform.architecture())"
 ```
 
-Perbaikannya: pasang **Python 3.12 64-bit** dari python.org, buat venv baru, lalu ulangi
+Perbaikannya: pasang **Python 3.13 64-bit** dari python.org, buat venv baru, lalu ulangi
 `pip install -r requirements.txt` dan `pip install -r requirements-whisper.txt`.
 Tanpa Whisper aplikasi tetap berjalan penuh kecuali tombol Auto-Align; sinkronisasi manual
 dengan `Spasi`/`↓` tidak terpengaruh.

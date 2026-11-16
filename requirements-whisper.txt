@@ -1,8 +1,8 @@
 # Opsional — auto-align offline dengan Whisper (Speech-to-Text)
 # Pasang setelah dependensi inti: pip install -r requirements-whisper.txt
 #
-# Butuh CPython 64-bit versi 3.10–3.13. faster-whisper mewajibkan onnxruntime,
-# dan onnxruntime belum menyediakan wheel untuk Python 3.14+ maupun Python 32-bit:
+# Butuh CPython 64-bit versi 3.11–3.14. faster-whisper mewajibkan onnxruntime,
+# dan onnxruntime belum menyediakan wheel untuk Python 3.15+ maupun Python 32-bit:
 #   ERROR: No matching distribution found for onnxruntime
-# Jika muncul error itu, pasang Python 3.12 64-bit lalu buat ulang venv.
+# Jika muncul error itu, pasang Python 3.13 64-bit lalu buat ulang venv.
 faster-whisper>=1.0.3

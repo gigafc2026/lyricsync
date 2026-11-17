@@ -46,6 +46,7 @@ class TimeDelegate(QStyledItemDelegate):
 
 class TimestampTable(QWidget):
     timesChanged = pyqtSignal()
+    playRowRequested = pyqtSignal(int)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -130,6 +131,10 @@ class TimestampTable(QWidget):
         self.table.setItemDelegateForColumn(1, TimeDelegate(self.table))
         self.table.setItemDelegateForColumn(2, TimeDelegate(self.table))
         self.table.cellChanged.connect(self._on_cell_changed)
+        self.table.cellClicked.connect(self._on_cell_clicked)
+        self.table.horizontalHeaderItem(0).setToolTip(
+            "Klik nomor baris untuk memutar audio mulai dari waktu timestamp baris itu"
+        )
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -170,6 +175,7 @@ class TimestampTable(QWidget):
             number.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)
             number.setForeground(self._muted)
             number.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            number.setToolTip("Klik untuk memutar audio dari waktu mulai baris ini")
             self.table.setItem(row, 0, number)
 
             for column, value in ((1, line.start_ms), (2, line.end_ms)):
@@ -205,6 +211,12 @@ class TimestampTable(QWidget):
     # ------------------------------------------------------------------ #
     # Editing
     # ------------------------------------------------------------------ #
+    def _on_cell_clicked(self, row: int, column: int) -> None:
+        """Clicking the row number starts playback at that line's timestamp."""
+
+        if column == 0 and 0 <= row < len(self._lines):
+            self.playRowRequested.emit(row)
+
     def _on_cell_changed(self, row: int, column: int) -> None:
         if self._updating or not (0 <= row < len(self._lines)):
             return

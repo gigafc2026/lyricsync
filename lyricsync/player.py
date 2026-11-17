@@ -75,6 +75,20 @@ class AudioPlayer(QObject):
         self.positionChanged.emit(0)
         self.stateChanged.emit("stopped")
 
+    def play_from(self, position_ms: int) -> None:
+        """Jump to ``position_ms`` and start playing right away."""
+
+        if self._player.source().isEmpty():
+            return
+        duration = self.duration()
+        target = max(0, int(position_ms))
+        if duration > 0:
+            target = min(target, max(0, duration - 1))
+        self._player.setPosition(target)
+        self.positionChanged.emit(target)
+        self._player.play()
+        self._timer.start()
+
     def seek(self, position_ms: int) -> None:
         duration = self.duration()
         target = max(0, int(position_ms))

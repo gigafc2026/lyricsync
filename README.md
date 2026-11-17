@@ -13,7 +13,7 @@ lirik lagu dengan timestamp yang presisi. Tampilan flat minimalis dengan mode ge
 - **Dual-mode sinkronisasi**
   - **Auto-Align AI (offline)** dengan `faster-whisper`: deteksi vokal + *forced alignment* ke baris lirik, lengkap dengan timestamp per kata. Tanpa lirik, hasil transkripsi dipakai sebagai baris.
   - **Tap-to-Sync manual**: `Spasi` untuk menandai awal/akhir baris, `↓` untuk mengakhiri baris, `Ctrl+Z` untuk membatalkan.
-- **Editor timestamp presisi** — tabel baris dengan sel waktu `mm:ss.mmm` yang bisa diedit langsung, nudge ±0.1 s / ±0.5 s, "Set ke playhead", dan hapus waktu.
+- **Editor timestamp presisi** — tabel baris dengan sel waktu `mm:ss.mmm` yang bisa diedit langsung, nudge ±0.1 s / ±0.5 s, **atur durasi lirik** (tombol `Durasi −0.5s / −0.1s / +0.1s / +0.5s` mengubah waktu selesai tanpa menggeser waktu mulai), "Set ke playhead", dan hapus waktu.
 - **Proyek `.lsync`** — simpan/buka sesi berisi path audio, seluruh baris lirik, timestamp baris, dan timestamp per kata; bisa dibuka lewat menu **Proyek** atau drag-and-drop.
 - **Pratinjau langsung** — teks berjalan (scrolling) dengan highlight per kata ala karaoke, disinkronkan ke audio secara real-time.
 - **Ekspor**

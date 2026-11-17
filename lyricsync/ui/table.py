@@ -73,6 +73,25 @@ class TimestampTable(QWidget):
             button.clicked.connect(lambda _checked=False, d=delta: self.nudge(d))
             toolbar.addWidget(button)
 
+        duration_bar = QHBoxLayout()
+        duration_bar.setContentsMargins(0, 0, 0, 0)
+        duration_bar.setSpacing(6)
+        duration_caption = QLabel("Durasi lirik (ubah waktu selesai):")
+        duration_caption.setObjectName("Hint")
+        duration_bar.addWidget(duration_caption)
+        duration_bar.addStretch(1)
+        for label, delta, tip in (
+            ("−0.5s", -500, "Perpendek durasi 500 ms"),
+            ("−0.1s", -100, "Perpendek durasi 100 ms"),
+            ("+0.1s", 100, "Perpanjang durasi 100 ms"),
+            ("+0.5s", 500, "Perpanjang durasi 500 ms"),
+        ):
+            button = QPushButton(label)
+            button.setToolTip(tip)
+            button.setFixedHeight(28)
+            button.clicked.connect(lambda _checked=False, d=delta: self.adjust_duration(d))
+            duration_bar.addWidget(button)
+
         playhead_button = QPushButton("Set ke playhead")
         playhead_button.setToolTip("Pakai posisi audio saat ini sebagai waktu mulai")
         playhead_button.setFixedHeight(28)
@@ -116,6 +135,7 @@ class TimestampTable(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
         layout.addLayout(toolbar)
+        layout.addLayout(duration_bar)
         layout.addWidget(self.table, 1)
 
     # ------------------------------------------------------------------ #
@@ -228,6 +248,33 @@ class TimestampTable(QWidget):
                 word.start_ms = max(0, word.start_ms + delta_ms)
                 word.end_ms = max(word.start_ms + 40, word.end_ms + delta_ms)
             self._refresh_row(row)
+        self.table.viewport().update()
+        if changed:
+            self.timesChanged.emit()
+
+    def adjust_duration(self, delta_ms: int) -> None:
+        """Change line length only: start times stay, end times follow the delta."""
+
+        rows = self.selected_rows() or list(range(len(self._lines)))
+        changed = False
+        for row in rows:
+            line = self._lines[row]
+            if line.start_ms is None:
+                continue
+            start = int(line.start_ms)
+            current_end = int(line.end_ms) if line.end_ms is not None else start + 2000
+            new_end = max(start + 100, current_end + int(delta_ms))
+            if line.end_ms is not None and new_end == line.end_ms:
+                continue
+            line.end_ms = new_end
+            if line.words:
+                if new_end > int(line.words[-1].end_ms):
+                    line.words[-1].end_ms = new_end
+                for word in line.words:
+                    word.start_ms = min(int(word.start_ms), max(0, new_end - 40))
+                    word.end_ms = min(max(int(word.end_ms), int(word.start_ms) + 40), new_end)
+            self._refresh_row(row)
+            changed = True
         self.table.viewport().update()
         if changed:
             self.timesChanged.emit()

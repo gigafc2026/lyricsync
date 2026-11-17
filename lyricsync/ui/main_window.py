@@ -316,6 +316,7 @@ class MainWindow(QMainWindow):
 
         self.table = TimestampTable()
         self.table.timesChanged.connect(self._on_times_changed)
+        self.table.playRowRequested.connect(self.play_from_row)
 
         self.tabs.addTab(raw_tab, "Teks Lirik")
         self.tabs.addTab(self.table, "Timestamp")
@@ -403,6 +404,30 @@ class MainWindow(QMainWindow):
     def _seek_relative(self, delta_ms: int) -> None:
         if self.player.has_source:
             self.player.seek(self.player.position() + delta_ms)
+
+    def play_from_row(self, row: int) -> None:
+        """Play the loaded audio starting at the selected line's start time."""
+
+        if not (0 <= row < len(self.lines)):
+            return
+        if not self.player.has_source:
+            self.statusBar().showMessage(
+                "Muat file audio terlebih dahulu untuk memutar dari timestamp.", 4000
+            )
+            return
+        line = self.lines[row]
+        if line.start_ms is None:
+            self.statusBar().showMessage(
+                f"Baris {row + 1} belum punya waktu mulai — isi timestamp atau tandai dulu.",
+                4000,
+            )
+            return
+        start = int(line.start_ms)
+        self.table.select_row(row)
+        self.player.play_from(start)
+        self.statusBar().showMessage(
+            f"Memutar dari baris {row + 1} · {ms_to_clock(start)}", 3000
+        )
 
     # ------------------------------------------------------------------ #
     # Theme
